@@ -58,7 +58,7 @@ That's it! Claude Code will automatically download and run the MCP server.
 | `syncpen_read` | Read a document's content as markdown |
 | `syncpen_list_folders` | List all folders |
 | `syncpen_list_documents` | List documents, optionally by folder |
-| `syncpen_create` | Create a new document |
+| `syncpen_create` | Create a new document — personal by default, or in a team space via `teamId` |
 | `syncpen_update` | Update a document's title and/or content |
 | `syncpen_suggest_edit` | Propose an edit as a pending suggestion a human accepts/rejects (doc unchanged until accepted) |
 | `syncpen_list_suggestions` | List a document's pending (or all) suggestions |
@@ -72,7 +72,8 @@ That's it! Claude Code will automatically download and run the MCP server.
 | `syncpen_move_folder` | Move a folder under a new parent, or to the root |
 | `syncpen_delete_folder` | Delete a folder and its contents (moved to trash) |
 | `syncpen_publish` | Publish a document to WordPress, Ghost, or Sanity |
-| `syncpen_list_connections` | List connected CMS targets and their connectionIds |
+| `syncpen_list_connections` | List connected CMS targets and their connectionIds — personal by default, or scoped to a team via `teamId`/`documentId` |
+| `syncpen_list_teams` | List your team spaces (id, name, role, member count) |
 | `syncpen_recent_changes` | A time-ordered feed of who created/edited/trashed which documents, and when |
 | `syncpen_related` | Given a document, suggest what else to read — blends co-access (docs worked on together) with the /editor links |
 

@@ -40,6 +40,10 @@ export interface Document {
 export interface ApiError {
   error: string;
   message: string;
+  /** Present on a 403 write refusal — the document's agent-edit mode. */
+  agentEditMode?: string;
+  /** Present on a 409 stale-write conflict — the document's current updatedAt. */
+  currentUpdatedAt?: string;
 }
 
 /** Where a user creates an API key — surfaced in auth-failure messages so an
@@ -58,6 +62,19 @@ function apiError(status: number, data: ApiError): Error {
       "SyncPen authentication failed — your API key is missing, invalid, or revoked. " +
         `Create or copy a key at ${API_KEYS_URL}, then set it as the SYNCPEN_API_KEY ` +
         "environment variable in your MCP server config and restart the server."
+    );
+  }
+  // Write-path guard responses carry a self-explanatory, actionable message
+  // (a suggest-only refusal already names syncpen_suggest_edit; a stale-write
+  // conflict already says to re-read and retry). Surface those verbatim without
+  // the generic "API error" prefix, so the agent reads them as an expected
+  // outcome to act on, not a system failure.
+  if ((status === 403 && data.agentEditMode) || status === 409) {
+    return new Error(
+      data.message ||
+        (status === 409
+          ? "The document changed since your last read — re-read it, merge your change, and retry."
+          : "This document is closed to agent writes.")
     );
   }
   return new Error(`SyncPen API error: ${data.message || data.error || "Unknown error"}`);
@@ -83,6 +100,14 @@ export interface RenameFolderResponse {
   };
 }
 
+/** A semantically similar existing document, surfaced on create as a
+ *  near-duplicate ("does this already exist under another name?"). */
+export interface SimilarDocument {
+  id: string;
+  title: string;
+  similarity: number;
+}
+
 export interface CreateDocumentResponse {
   document: {
     id: string;
@@ -90,6 +115,10 @@ export interface CreateDocumentResponse {
     folderId: string | null;
     createdAt: string;
     updatedAt: string;
+    /** Advisory: existing docs semantically close to the one just created. */
+    similarDocuments?: SimilarDocument[];
+    /** Advisory prose summarising the near-duplicates, when any. */
+    note?: string;
   };
 }
 
@@ -99,7 +128,19 @@ export interface UpdateDocumentResponse {
     title: string;
     isOwner: boolean;
     updatedAt: string;
+    /** Advisory: how many other accessible docs link to this one. */
+    inboundLinks?: number;
+    /** Advisory prose about the inbound links, when any. */
+    note?: string;
   };
+}
+
+export interface DeleteDocumentResponse {
+  ok: boolean;
+  /** Advisory: inbound links measured just before the delete (blast radius). */
+  inboundLinks?: number;
+  /** Advisory prose about the inbound links, when any. */
+  note?: string;
 }
 
 export interface PublishResponse {
@@ -118,6 +159,16 @@ export interface ConnectionSummary {
   siteUrl?: string;
   projectId?: string;
   dataset?: string;
+}
+
+export interface Team {
+  id: string;
+  name: string;
+  color: string;
+  iconUrl: string | null;
+  role: string;
+  memberCount: number;
+  isOwner: boolean;
 }
 
 export interface SuggestionAnchor {
@@ -287,11 +338,13 @@ export class SyncPenClient {
     title?: string;
     content?: string;
     folderId?: string;
+    teamId?: string;
   }): Promise<CreateDocumentResponse["document"]> {
     const body: Record<string, unknown> = {};
     if (options?.title) body.title = options.title;
     if (options?.content) body.content = options.content;
     if (options?.folderId) body.folderId = options.folderId;
+    if (options?.teamId) body.teamId = options.teamId;
 
     const response = await this.mutate<CreateDocumentResponse>("POST", "/documents", body);
     return response.document;
@@ -330,11 +383,14 @@ export class SyncPenClient {
 
   async updateDocument(
     documentId: string,
-    options: { title?: string; content?: string }
+    options: { title?: string; content?: string; ifUnmodifiedSince?: string }
   ): Promise<UpdateDocumentResponse["document"]> {
     const body: Record<string, unknown> = {};
     if (options.title !== undefined) body.title = options.title;
     if (options.content !== undefined) body.content = options.content;
+    // Optimistic concurrency: reject the write (409) if the doc changed after
+    // this timestamp. Opt-in — omitted means last-write-wins as before.
+    if (options.ifUnmodifiedSince) body.ifUnmodifiedSince = options.ifUnmodifiedSince;
 
     const response = await this.mutate<UpdateDocumentResponse>(
       "PUT",
@@ -356,13 +412,28 @@ export class SyncPenClient {
     return response.document;
   }
 
-  async deleteDocument(documentId: string): Promise<void> {
-    await this.mutate<{ ok: boolean }>("DELETE", `/documents/${documentId}`);
+  async deleteDocument(documentId: string): Promise<DeleteDocumentResponse> {
+    return this.mutate<DeleteDocumentResponse>("DELETE", `/documents/${documentId}`);
   }
 
-  async listConnections(): Promise<ConnectionSummary[]> {
-    const response = await this.fetch<{ connections: ConnectionSummary[] }>("/connections");
+  async listConnections(options?: {
+    teamId?: string;
+    documentId?: string;
+  }): Promise<ConnectionSummary[]> {
+    const params: Record<string, string> = {};
+    if (options?.teamId) params.teamId = options.teamId;
+    if (options?.documentId) params.documentId = options.documentId;
+
+    const response = await this.fetch<{ connections: ConnectionSummary[] }>(
+      "/connections",
+      params
+    );
     return response.connections;
+  }
+
+  async listTeams(): Promise<Team[]> {
+    const response = await this.fetch<{ teams: Team[] }>("/teams");
+    return response.teams;
   }
 
   async recentChanges(options?: {
