@@ -4,8 +4,12 @@
 
 import { SyncPenClient } from "../client.js";
 
-export async function listConnections(client: SyncPenClient): Promise<string> {
-  const connections = await client.listConnections();
+export async function listConnections(
+  client: SyncPenClient,
+  teamId?: string,
+  documentId?: string
+): Promise<string> {
+  const connections = await client.listConnections({ teamId, documentId });
 
   if (connections.length === 0) {
     return "No CMS connections. Connect WordPress, Ghost, or Sanity in SyncPen Settings before publishing.";

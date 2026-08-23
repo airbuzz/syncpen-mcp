@@ -8,25 +8,39 @@ export async function createDocument(
   client: SyncPenClient,
   title?: string,
   content?: string,
-  folderId?: string
+  folderId?: string,
+  teamId?: string
 ): Promise<string> {
-  const document = await client.createDocument({ title, content, folderId });
+  const document = await client.createDocument({ title, content, folderId, teamId });
 
-  return [
+  const lines = [
     "Document created successfully.",
     "",
     `**Document ID:** ${document.id}`,
     `**Title:** ${document.title}`,
+    `**Team:** ${teamId || "(personal)"}`,
     `**Folder:** ${document.folderId || "(none)"}`,
     `**Created:** ${document.createdAt}`,
-  ].join("\n");
+  ];
+
+  // Advisory: near-duplicates. Surface the note plus the IDs so the agent can
+  // update an existing doc instead of leaving a near-duplicate behind.
+  if (document.similarDocuments && document.similarDocuments.length > 0) {
+    lines.push("", `> ${document.note ?? "Similar documents already exist."}`);
+    for (const s of document.similarDocuments) {
+      lines.push(`> - ${s.id} — "${s.title}" (similarity ${s.similarity})`);
+    }
+  }
+
+  return lines.join("\n");
 }
 
 export async function updateDocument(
   client: SyncPenClient,
   documentId: string,
   title?: string,
-  content?: string
+  content?: string,
+  ifUnmodifiedSince?: string
 ): Promise<string> {
   if (!documentId || documentId.trim().length === 0) {
     return "Error: Document ID is required.";
@@ -36,19 +50,29 @@ export async function updateDocument(
     return "Error: At least one of title or content must be provided.";
   }
 
-  const document = await client.updateDocument(documentId, { title, content });
+  const document = await client.updateDocument(documentId, {
+    title,
+    content,
+    ifUnmodifiedSince,
+  });
 
   const updates: string[] = [];
   if (title !== undefined) updates.push("title");
   if (content !== undefined) updates.push("content");
 
-  return [
+  const lines = [
     `Document updated successfully (${updates.join(", ")}).`,
     "",
     `**Document ID:** ${document.id}`,
     `**Title:** ${document.title}`,
     `**Last updated:** ${document.updatedAt}`,
-  ].join("\n");
+  ];
+
+  // Advisory: reverse dependencies. Warn when other docs link here so the agent
+  // can check they still make sense after the change.
+  if (document.note) lines.push("", `> ${document.note}`);
+
+  return lines.join("\n");
 }
 
 export async function moveDocument(
@@ -81,7 +105,11 @@ export async function deleteDocument(
     return "Error: Document ID is required.";
   }
 
-  await client.deleteDocument(documentId);
+  const result = await client.deleteDocument(documentId);
 
-  return `Document ${documentId} deleted (moved to trash).`;
+  const lines = [`Document ${documentId} deleted (moved to trash).`];
+  // Advisory: inbound links measured just before deletion (blast radius).
+  if (result.note) lines.push("", `> ${result.note}`);
+
+  return lines.join("\n");
 }

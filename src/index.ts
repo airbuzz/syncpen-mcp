@@ -38,6 +38,7 @@ import {
 } from "./tools/folder.js";
 import { publishDocument } from "./tools/publish.js";
 import { listConnections } from "./tools/connections.js";
+import { listTeams } from "./tools/teams.js";
 import { recentChanges } from "./tools/recent-changes.js";
 import { relatedDocuments } from "./tools/related.js";
 import { suggestEdit, listSuggestions } from "./tools/suggestions.js";
@@ -194,7 +195,8 @@ const TOOLS: Tool[] = [
   },
   {
     name: "syncpen_create",
-    description: "Create a new SyncPen document.",
+    description:
+      "Create a new SyncPen document. If a semantically similar document already exists, the response flags it — consider updating that one instead of creating a near-duplicate.",
     inputSchema: {
       type: "object",
       properties: {
@@ -210,12 +212,18 @@ const TOOLS: Tool[] = [
           type: "string",
           description: "Optional: Folder ID to place the document in",
         },
+        teamId: {
+          type: "string",
+          description:
+            "Optional: place the document in this team's space instead of personal — get the id from syncpen_list_teams.",
+        },
       },
     },
   },
   {
     name: "syncpen_update",
-    description: "Update an existing SyncPen document's title and/or content.",
+    description:
+      "Update an existing SyncPen document's title and/or content. Documents whose owner set them to suggest-only or excluded will refuse a direct write — use syncpen_suggest_edit there instead. The response reports how many other documents link to this one, so you can check they still make sense after your change.",
     inputSchema: {
       type: "object",
       properties: {
@@ -230,6 +238,11 @@ const TOOLS: Tool[] = [
         content: {
           type: "string",
           description: "New content (replaces existing content)",
+        },
+        ifUnmodifiedSince: {
+          type: "string",
+          description:
+            "Optional optimistic-concurrency guard: the ISO 8601 updatedAt from your last read. If the document changed after it, the update is rejected as a conflict so you can re-read, merge, and retry — instead of silently overwriting someone else's edit.",
         },
       },
       required: ["documentId"],
@@ -258,7 +271,7 @@ const TOOLS: Tool[] = [
   {
     name: "syncpen_delete_document",
     description:
-      "Delete a document (moved to trash). Only the document owner can delete it.",
+      "Delete a document (moved to trash). Only the document owner can delete it. Suggest-only/excluded documents refuse agent deletion. The response reports how many other documents linked to this one, so you can fix any now-dangling links.",
     inputSchema: {
       type: "object",
       properties: {
@@ -424,7 +437,25 @@ const TOOLS: Tool[] = [
   {
     name: "syncpen_list_connections",
     description:
-      "List your connected CMS targets (WordPress, Ghost, Sanity) and their connectionIds. Use before syncpen_publish to find the connectionId when a target has more than one active connection.",
+      "List connected CMS targets (WordPress, Ghost, Sanity) and their connectionIds. Use before syncpen_publish to find the connectionId when a target has more than one active connection. Connectors are personal by default; pass teamId to see a specific team's connectors directly (use syncpen_list_teams to find its id), or documentId to see an existing document's own space's connectors — each space can have different ones.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        teamId: {
+          type: "string",
+          description: "Scope the list directly to this team's connectors. Takes precedence over documentId if both are given.",
+        },
+        documentId: {
+          type: "string",
+          description: "Scope the list to this document's space (its team, or personal) instead of personal connectors.",
+        },
+      },
+    },
+  },
+  {
+    name: "syncpen_list_teams",
+    description:
+      "List your team spaces (id, name, your role, member count). Documents live either in the personal space or in a team space shared with the whole team. Pass a team's id as teamId on syncpen_create to create there, or to syncpen_list_connections to see its connectors.",
     inputSchema: {
       type: "object",
       properties: {},
@@ -483,7 +514,7 @@ async function main() {
   const server = new Server(
     {
       name: "syncpen",
-      version: "1.7.0",
+      version: "1.9.0",
     },
     {
       capabilities: {
@@ -601,7 +632,8 @@ async function main() {
             client,
             (args as { title?: string }).title,
             (args as { content?: string }).content,
-            (args as { folderId?: string }).folderId
+            (args as { folderId?: string }).folderId,
+            (args as { teamId?: string }).teamId
           );
           break;
 
@@ -610,7 +642,8 @@ async function main() {
             client,
             (args as { documentId: string }).documentId,
             (args as { title?: string }).title,
-            (args as { content?: string }).content
+            (args as { content?: string }).content,
+            (args as { ifUnmodifiedSince?: string }).ifUnmodifiedSince
           );
           break;
 
@@ -684,7 +717,15 @@ async function main() {
           break;
 
         case "syncpen_list_connections":
-          result = await listConnections(client);
+          result = await listConnections(
+            client,
+            (args as { teamId?: string }).teamId,
+            (args as { documentId?: string }).documentId
+          );
+          break;
+
+        case "syncpen_list_teams":
+          result = await listTeams(client);
           break;
 
         case "syncpen_recent_changes":
