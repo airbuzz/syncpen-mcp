@@ -38,6 +38,10 @@ import {
 } from "./tools/folder.js";
 import { publishDocument } from "./tools/publish.js";
 import { listConnections } from "./tools/connections.js";
+import { listDriveFiles, readDriveFile } from "./tools/drive.js";
+import { searchNews } from "./tools/news.js";
+import { listSlackChannels, readSlackChannel } from "./tools/slack.js";
+import { searchNotionPages, readNotionPage } from "./tools/notion.js";
 import { listTeams } from "./tools/teams.js";
 import { recentChanges } from "./tools/recent-changes.js";
 import { relatedDocuments } from "./tools/related.js";
@@ -453,6 +457,119 @@ const TOOLS: Tool[] = [
     },
   },
   {
+    name: "syncpen_drive_list_files",
+    description:
+      "List/search files in the user's connected Google Drive (name, type, last modified, link). Requires Google Drive to already be connected — check syncpen_list_connections first if unsure.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        query: { type: "string", description: "Filter by name/content match" },
+        teamId: {
+          type: "string",
+          description: "Use this team's Drive connection instead of the caller's personal one",
+        },
+        limit: { type: "number", description: "Max files to return (default 20, max 50)." },
+      },
+    },
+  },
+  {
+    name: "syncpen_drive_read_file",
+    description:
+      "Read one file's content from the user's connected Google Drive, given its file id (from syncpen_drive_list_files). Google Docs export as markdown; plain text files are read as-is. Other file types (Sheets, Slides, images, etc.) aren't supported yet.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        fileId: { type: "string" },
+        teamId: {
+          type: "string",
+          description: "Use this team's Drive connection instead of the caller's personal one",
+        },
+      },
+      required: ["fileId"],
+    },
+  },
+  {
+    name: "syncpen_news_search",
+    description:
+      "Search recent world news via the user's connected World News API key. Requires it to already be connected — check syncpen_list_connections first if unsure.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        query: { type: "string", description: "Search text" },
+        teamId: {
+          type: "string",
+          description: "Use this team's World News API connection instead of the caller's personal one",
+        },
+        limit: { type: "number", description: "Max articles to return (default 5, max 10)." },
+      },
+      required: ["query"],
+    },
+  },
+  {
+    name: "syncpen_slack_list_channels",
+    description:
+      "List public channels in the user's connected Slack workspace. Requires Slack to already be connected — check syncpen_list_connections first if unsure. Only sees public channels the connected bot is a member of.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        teamId: {
+          type: "string",
+          description: "Use this team's Slack connection instead of the caller's personal one",
+        },
+        limit: { type: "number", description: "Max channels to return (default 20, max 100)." },
+      },
+    },
+  },
+  {
+    name: "syncpen_slack_read_channel",
+    description:
+      "Read recent message history from a public Slack channel (from syncpen_slack_list_channels). The connected bot must already be a member of that channel — invite it in Slack first if this errors with 'not in channel'.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        channelId: { type: "string" },
+        teamId: {
+          type: "string",
+          description: "Use this team's Slack connection instead of the caller's personal one",
+        },
+        limit: { type: "number", description: "Max messages to return (default 20, max 100)." },
+      },
+      required: ["channelId"],
+    },
+  },
+  {
+    name: "syncpen_notion_search",
+    description:
+      "Search pages in the user's connected Notion workspace. Requires Notion to already be connected — check syncpen_list_connections first if unsure.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        query: { type: "string", description: "Search text" },
+        teamId: {
+          type: "string",
+          description: "Use this team's Notion connection instead of the caller's personal one",
+        },
+        limit: { type: "number", description: "Max pages to return (default 10, max 50)." },
+      },
+    },
+  },
+  {
+    name: "syncpen_notion_read_page",
+    description:
+      "Read a page's top-level content from the user's connected Notion workspace, given its page id (from syncpen_notion_search). Nested/child blocks aren't read yet — top-level content only.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        pageId: { type: "string" },
+        teamId: {
+          type: "string",
+          description: "Use this team's Notion connection instead of the caller's personal one",
+        },
+      },
+      required: ["pageId"],
+    },
+  },
+  {
     name: "syncpen_list_teams",
     description:
       "List your team spaces (id, name, your role, member count). Documents live either in the personal space or in a team space shared with the whole team. Pass a team's id as teamId on syncpen_create to create there, or to syncpen_list_connections to see its connectors.",
@@ -514,7 +631,7 @@ async function main() {
   const server = new Server(
     {
       name: "syncpen",
-      version: "1.9.0",
+      version: "1.10.0",
     },
     {
       capabilities: {
@@ -721,6 +838,66 @@ async function main() {
             client,
             (args as { teamId?: string }).teamId,
             (args as { documentId?: string }).documentId
+          );
+          break;
+
+        case "syncpen_drive_list_files":
+          result = await listDriveFiles(
+            client,
+            (args as { query?: string }).query,
+            (args as { teamId?: string }).teamId,
+            (args as { limit?: number }).limit
+          );
+          break;
+
+        case "syncpen_drive_read_file":
+          result = await readDriveFile(
+            client,
+            (args as { fileId: string }).fileId,
+            (args as { teamId?: string }).teamId
+          );
+          break;
+
+        case "syncpen_news_search":
+          result = await searchNews(
+            client,
+            (args as { query: string }).query,
+            (args as { teamId?: string }).teamId,
+            (args as { limit?: number }).limit
+          );
+          break;
+
+        case "syncpen_slack_list_channels":
+          result = await listSlackChannels(
+            client,
+            (args as { teamId?: string }).teamId,
+            (args as { limit?: number }).limit
+          );
+          break;
+
+        case "syncpen_slack_read_channel":
+          result = await readSlackChannel(
+            client,
+            (args as { channelId: string }).channelId,
+            (args as { teamId?: string }).teamId,
+            (args as { limit?: number }).limit
+          );
+          break;
+
+        case "syncpen_notion_search":
+          result = await searchNotionPages(
+            client,
+            (args as { query?: string }).query,
+            (args as { teamId?: string }).teamId,
+            (args as { limit?: number }).limit
+          );
+          break;
+
+        case "syncpen_notion_read_page":
+          result = await readNotionPage(
+            client,
+            (args as { pageId: string }).pageId,
+            (args as { teamId?: string }).teamId
           );
           break;
 

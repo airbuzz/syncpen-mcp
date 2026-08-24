@@ -224,6 +224,56 @@ export interface RecentChange {
   at: string;
 }
 
+export interface DriveFile {
+  id: string;
+  name: string;
+  mimeType: string;
+  modifiedTime: string;
+  webViewLink?: string;
+}
+
+export interface DriveFileContent {
+  id: string;
+  name: string;
+  mimeType: string;
+  content: string;
+  truncated: boolean;
+}
+
+export interface NewsArticle {
+  title: string;
+  url: string;
+  publishDate: string;
+  text: string;
+}
+
+export interface SlackChannel {
+  id: string;
+  name: string;
+  numMembers: number;
+  topic: string;
+}
+
+export interface SlackMessage {
+  userId: string;
+  userName: string;
+  text: string;
+  ts: string;
+}
+
+export interface NotionPageSummary {
+  id: string;
+  title: string;
+  url: string;
+  lastEditedTime: string;
+}
+
+export interface NotionPageContent {
+  id: string;
+  content: string;
+  truncated: boolean;
+}
+
 export interface RelatedDocument {
   documentId: string;
   title: string;
@@ -429,6 +479,82 @@ export class SyncPenClient {
       params
     );
     return response.connections;
+  }
+
+  async listDriveFiles(options?: {
+    query?: string;
+    teamId?: string;
+    limit?: number;
+  }): Promise<DriveFile[]> {
+    const params: Record<string, string> = {};
+    if (options?.query) params.query = options.query;
+    if (options?.teamId) params.teamId = options.teamId;
+    if (options?.limit) params.limit = String(options.limit);
+
+    const response = await this.fetch<{ files: DriveFile[] }>("/drive/files", params);
+    return response.files;
+  }
+
+  async readDriveFile(fileId: string, teamId?: string): Promise<DriveFileContent> {
+    const params: Record<string, string> = { fileId };
+    if (teamId) params.teamId = teamId;
+    return this.fetch<DriveFileContent>("/drive/read", params);
+  }
+
+  async searchNews(
+    query: string,
+    options?: { teamId?: string; limit?: number }
+  ): Promise<NewsArticle[]> {
+    const params: Record<string, string> = { query };
+    if (options?.teamId) params.teamId = options.teamId;
+    if (options?.limit) params.limit = String(options.limit);
+
+    const response = await this.fetch<{ articles: NewsArticle[] }>("/news/search", params);
+    return response.articles;
+  }
+
+  async listSlackChannels(options?: {
+    teamId?: string;
+    limit?: number;
+  }): Promise<SlackChannel[]> {
+    const params: Record<string, string> = {};
+    if (options?.teamId) params.teamId = options.teamId;
+    if (options?.limit) params.limit = String(options.limit);
+
+    const response = await this.fetch<{ channels: SlackChannel[] }>("/slack/channels", params);
+    return response.channels;
+  }
+
+  async readSlackChannelHistory(
+    channelId: string,
+    options?: { teamId?: string; limit?: number }
+  ): Promise<SlackMessage[]> {
+    const params: Record<string, string> = { channelId };
+    if (options?.teamId) params.teamId = options.teamId;
+    if (options?.limit) params.limit = String(options.limit);
+
+    const response = await this.fetch<{ messages: SlackMessage[] }>("/slack/history", params);
+    return response.messages;
+  }
+
+  async searchNotionPages(options?: {
+    query?: string;
+    teamId?: string;
+    limit?: number;
+  }): Promise<NotionPageSummary[]> {
+    const params: Record<string, string> = {};
+    if (options?.query) params.query = options.query;
+    if (options?.teamId) params.teamId = options.teamId;
+    if (options?.limit) params.limit = String(options.limit);
+
+    const response = await this.fetch<{ pages: NotionPageSummary[] }>("/notion/search", params);
+    return response.pages;
+  }
+
+  async readNotionPage(pageId: string, teamId?: string): Promise<NotionPageContent> {
+    const params: Record<string, string> = { pageId };
+    if (teamId) params.teamId = teamId;
+    return this.fetch<NotionPageContent>("/notion/page", params);
   }
 
   async listTeams(): Promise<Team[]> {

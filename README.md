@@ -76,6 +76,13 @@ That's it! Claude Code will automatically download and run the MCP server.
 | `syncpen_list_teams` | List your team spaces (id, name, role, member count) |
 | `syncpen_recent_changes` | A time-ordered feed of who created/edited/trashed which documents, and when |
 | `syncpen_related` | Given a document, suggest what else to read — blends co-access (docs worked on together) with the /editor links |
+| `syncpen_drive_list_files` | List/search files in the user's connected Google Drive |
+| `syncpen_drive_read_file` | Read a Drive file's content (Google Docs and plain text files only) |
+| `syncpen_news_search` | Search recent world news via the user's connected World News API key |
+| `syncpen_slack_list_channels` | List public channels in the user's connected Slack workspace |
+| `syncpen_slack_read_channel` | Read a public Slack channel's recent message history |
+| `syncpen_notion_search` | Search pages in the user's connected Notion workspace |
+| `syncpen_notion_read_page` | Read a Notion page's top-level content |
 
 ## Usage Examples
 
