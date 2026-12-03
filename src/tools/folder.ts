@@ -3,13 +3,14 @@ import { SyncPenClient } from "../client.js";
 export async function createFolder(
   client: SyncPenClient,
   name: string,
-  parentId?: string
+  parentId?: string,
+  teamId?: string
 ): Promise<string> {
   if (!name || name.trim().length === 0) {
     return "Error: Folder name is required.";
   }
 
-  const folder = await client.createFolder(name.trim(), parentId ?? null);
+  const folder = await client.createFolder(name.trim(), parentId ?? null, teamId ?? null);
 
   return [
     "Folder created successfully.",
@@ -17,6 +18,7 @@ export async function createFolder(
     `**Folder ID:** ${folder.id}`,
     `**Name:** ${folder.name}`,
     `**Parent:** ${folder.parentId || "(root)"}`,
+    `**Space:** ${folder.teamId ? `team ${folder.teamId}` : "personal"}`,
     `**Created:** ${folder.createdAt}`,
   ].join("\n");
 }

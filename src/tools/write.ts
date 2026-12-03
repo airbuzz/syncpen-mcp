@@ -75,6 +75,44 @@ export async function updateDocument(
   return lines.join("\n");
 }
 
+export async function patchDocument(
+  client: SyncPenClient,
+  documentId: string,
+  find?: string,
+  replace?: string,
+  ifUnmodifiedSince?: string
+): Promise<string> {
+  if (!documentId || documentId.trim().length === 0) {
+    return "Error: Document ID is required.";
+  }
+  if (!find) {
+    return "Error: find is required and cannot be empty.";
+  }
+  if (replace === undefined) {
+    return "Error: replace is required (pass an empty string to delete the matched text).";
+  }
+
+  const document = await client.patchDocument(documentId, {
+    find,
+    replace,
+    ifUnmodifiedSince,
+  });
+
+  const lines = [
+    "Document patched successfully.",
+    "",
+    `**Document ID:** ${document.id}`,
+    `**Title:** ${document.title}`,
+    `**Last updated:** ${document.updatedAt}`,
+  ];
+
+  // Advisory: reverse dependencies. Warn when other docs link here so the agent
+  // can check they still make sense after the change.
+  if (document.note) lines.push("", `> ${document.note}`);
+
+  return lines.join("\n");
+}
+
 export async function moveDocument(
   client: SyncPenClient,
   documentId: string,

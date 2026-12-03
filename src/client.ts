@@ -10,6 +10,7 @@ export interface Folder {
   order: number;
   documentCount: number;
   createdAt: string;
+  teamId?: string | null;
 }
 
 export interface DocumentSummary {
@@ -85,6 +86,7 @@ export interface CreateFolderResponse {
     id: string;
     name: string;
     parentId?: string | null;
+    teamId?: string | null;
     order: number;
     documentCount: number;
     createdAt: string;
@@ -328,8 +330,10 @@ export class SyncPenClient {
     return data as T;
   }
 
-  async listFolders(): Promise<Folder[]> {
-    const response = await this.fetch<{ folders: Folder[] }>("/folders");
+  async listFolders(teamId?: string): Promise<Folder[]> {
+    const params: Record<string, string> = {};
+    if (teamId) params.teamId = teamId;
+    const response = await this.fetch<{ folders: Folder[] }>("/folders", params);
     return response.folders;
   }
 
@@ -402,10 +406,12 @@ export class SyncPenClient {
 
   async createFolder(
     name: string,
-    parentId?: string | null
+    parentId?: string | null,
+    teamId?: string | null
   ): Promise<CreateFolderResponse["folder"]> {
     const body: Record<string, unknown> = { name };
     if (parentId !== undefined) body.parentId = parentId;
+    if (teamId !== undefined) body.teamId = teamId;
     const response = await this.mutate<CreateFolderResponse>("POST", "/folders", body);
     return response.folder;
   }
@@ -445,6 +451,24 @@ export class SyncPenClient {
     const response = await this.mutate<UpdateDocumentResponse>(
       "PUT",
       `/documents/${documentId}`,
+      body
+    );
+    return response.document;
+  }
+
+  async patchDocument(
+    documentId: string,
+    options: { find: string; replace: string; ifUnmodifiedSince?: string }
+  ): Promise<UpdateDocumentResponse["document"]> {
+    const body: Record<string, unknown> = {
+      find: options.find,
+      replace: options.replace,
+    };
+    if (options.ifUnmodifiedSince) body.ifUnmodifiedSince = options.ifUnmodifiedSince;
+
+    const response = await this.mutate<UpdateDocumentResponse>(
+      "POST",
+      `/documents/${documentId}/patch`,
       body
     );
     return response.document;

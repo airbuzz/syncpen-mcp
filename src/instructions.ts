@@ -23,6 +23,7 @@ Conventions:
 - Internal links must be \`/editor/{id}\` (there is no /documents/{id} route).
 - No decorative icons; keep writing direct and consistent.
 - Your suggestions and comments are signed with your agent identity — edits are attributable, not silent.
+- \`syncpen_update\`'s \`content\` **replaces the entire document body** — it is not a patch. Always \`syncpen_read\` first, edit the full text, and send the complete result back. Never send just the section you changed. For a small edit to a large document, use \`syncpen_patch\` instead ({find, replace} on an exact, unique snippet) so you don't resend the whole body.
 
 Orientation: for architecture and where-things-live facts, read the "SyncPen — System Map & Conventions (read me first)" doc in the Syncpen folder before crawling folders. Full guide: read the \`${NAVIGATION_RESOURCE_URI}\` resource.`;
 
@@ -70,6 +71,22 @@ waste a budget. This guide keeps discovery cheap.
   marker). Keep the tone direct, pragmatic, consistent.
 - Suggestions and comments are **signed** via your API key's identity — an agent
   edit is attributable, not silent.
+- **\`syncpen_update\` replaces the whole document — it is not a diff/patch API.**
+  Whatever you pass as \`content\` becomes the document's entire body; anything
+  you don't include is gone. Before calling it: \`syncpen_read\` the document in
+  the same turn (don't rely on a version read earlier or from memory), make your
+  change against that full text, and send the complete result back — never just
+  the section you touched. This applies doubly to large index/hub documents,
+  where sending a short fragment silently deletes everything else.
+- **For a small edit to a large document, use \`syncpen_patch\` instead.** It
+  takes \`{find, replace}\` — an exact, unique snippet of the current text and
+  what to replace it with — and only touches that range, so you don't pay to
+  resend the whole body for a one-line fix. \`find\` must match exactly
+  (including whitespace) and occur exactly once; a missing or ambiguous match
+  comes back as a specific, actionable error rather than silently doing the
+  wrong thing. Reach for \`syncpen_update\` when you're rewriting the document
+  (or most of it); reach for \`syncpen_patch\` when you're touching a small part
+  of one you don't want to retype.
 
 ## Anti-patterns
 
@@ -77,4 +94,8 @@ waste a budget. This guide keeps discovery cheap.
   find one fact. Do: one search, triage snippets, read the winner.
 - Don't: re-search for a doc whose ID you already saw. Do: read the known ID.
 - Don't: read a long doc in full for one section the snippet already answers.
+- Don't: call \`syncpen_update\` with only the section you're changing. Do:
+  \`syncpen_read\` first, edit the full body, send the whole thing back.
+- Don't: resend an entire large document through \`syncpen_update\` just to fix
+  one line. Do: \`syncpen_patch\` with \`{find, replace}\` on that line.
 `;

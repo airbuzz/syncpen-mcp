@@ -56,10 +56,11 @@ That's it! Claude Code will automatically download and run the MCP server.
 |------|-------------|
 | `syncpen_search` | Search documents by title and body content (full text) |
 | `syncpen_read` | Read a document's content as markdown |
-| `syncpen_list_folders` | List all folders |
+| `syncpen_list_folders` | List folders — personal by default, or a team's via `teamId` |
 | `syncpen_list_documents` | List documents, optionally by folder |
 | `syncpen_create` | Create a new document — personal by default, or in a team space via `teamId` |
 | `syncpen_update` | Update a document's title and/or content |
+| `syncpen_patch` | Replace one exact, unique snippet of a document's text without resending the whole body |
 | `syncpen_suggest_edit` | Propose an edit as a pending suggestion a human accepts/rejects (doc unchanged until accepted) |
 | `syncpen_list_suggestions` | List a document's pending (or all) suggestions |
 | `syncpen_list_comments` | Read comment threads (with replies, line numbers, authors) |
@@ -67,7 +68,7 @@ That's it! Claude Code will automatically download and run the MCP server.
 | `syncpen_resolve_comment` | Mark a comment thread resolved |
 | `syncpen_move_document` | Move a document into a folder, or to the root |
 | `syncpen_delete_document` | Delete a document (moved to trash) |
-| `syncpen_create_folder` | Create a folder (optionally nested) |
+| `syncpen_create_folder` | Create a folder (optionally nested) — personal by default, or a team's via `teamId` |
 | `syncpen_rename_folder` | Rename a folder |
 | `syncpen_move_folder` | Move a folder under a new parent, or to the root |
 | `syncpen_delete_folder` | Delete a folder and its contents (moved to trash) |

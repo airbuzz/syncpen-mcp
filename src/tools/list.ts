@@ -4,18 +4,22 @@
 
 import { SyncPenClient } from "../client.js";
 
-export async function listFolders(client: SyncPenClient): Promise<string> {
-  const folders = await client.listFolders();
+export async function listFolders(client: SyncPenClient, teamId?: string): Promise<string> {
+  const folders = await client.listFolders(teamId);
 
   if (folders.length === 0) {
-    return "No folders found.";
+    return teamId ? "No folders found in that team." : "No folders found.";
   }
 
   const lines = folders.map(
     (f) => `- ${f.name} (${f.documentCount} docs) [id: ${f.id}]`
   );
 
-  return `Found ${folders.length} folder(s):\n\n${lines.join("\n")}`;
+  const header = teamId
+    ? `Found ${folders.length} folder(s) in that team:`
+    : `Found ${folders.length} folder(s):`;
+
+  return `${header}\n\n${lines.join("\n")}`;
 }
 
 export async function listDocuments(

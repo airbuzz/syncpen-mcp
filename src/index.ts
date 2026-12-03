@@ -27,6 +27,7 @@ import { readDocument } from "./tools/read.js";
 import {
   createDocument,
   updateDocument,
+  patchDocument,
   moveDocument,
   deleteDocument,
 } from "./tools/write.js";
@@ -101,10 +102,16 @@ const TOOLS: Tool[] = [
   },
   {
     name: "syncpen_list_folders",
-    description: "List all folders in your SyncPen account.",
+    description:
+      "List folders — your personal ones by default, or a team's via teamId (get the id from syncpen_list_teams).",
     inputSchema: {
       type: "object",
-      properties: {},
+      properties: {
+        teamId: {
+          type: "string",
+          description: "Optional: list this team's folders instead of your personal ones.",
+        },
+      },
     },
   },
   {
@@ -127,7 +134,8 @@ const TOOLS: Tool[] = [
   },
   {
     name: "syncpen_create_folder",
-    description: "Create a new folder in your SyncPen account.",
+    description:
+      "Create a new folder — in your personal space by default, or a team space via teamId (needs a writing role there; see syncpen_list_teams).",
     inputSchema: {
       type: "object",
       properties: {
@@ -139,6 +147,11 @@ const TOOLS: Tool[] = [
           type: "string",
           description:
             "Optional: parent folder ID to nest under (up to 5 levels). Omit to create at the root.",
+        },
+        teamId: {
+          type: "string",
+          description:
+            "Optional: create in this team's space instead of personal — get the id from syncpen_list_teams.",
         },
       },
       required: ["name"],
@@ -250,6 +263,34 @@ const TOOLS: Tool[] = [
         },
       },
       required: ["documentId"],
+    },
+  },
+  {
+    name: "syncpen_patch",
+    description:
+      "Replace one exact, unique snippet of a document's current text — the ranged alternative to syncpen_update when you only need to change a small part of a large document and don't want to resend the whole body. find must match the current text exactly (including whitespace) and occur exactly once; if it's missing or appears more than once, you get a specific error telling you which. Suggest-only/excluded documents refuse this — use syncpen_suggest_edit instead.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        documentId: {
+          type: "string",
+          description: "The ID of the document to patch",
+        },
+        find: {
+          type: "string",
+          description: "Exact, unique snippet of the document's current text to replace",
+        },
+        replace: {
+          type: "string",
+          description: "Text to put in its place (pass an empty string to delete the matched text)",
+        },
+        ifUnmodifiedSince: {
+          type: "string",
+          description:
+            "Optional optimistic-concurrency guard: the ISO 8601 updatedAt from your last read. If the document changed after it, the patch is rejected as a conflict so you can re-read and retry.",
+        },
+      },
+      required: ["documentId", "find", "replace"],
     },
   },
   {
@@ -631,7 +672,7 @@ async function main() {
   const server = new Server(
     {
       name: "syncpen",
-      version: "1.10.0",
+      version: "1.11.0",
     },
     {
       capabilities: {
@@ -702,7 +743,7 @@ async function main() {
           break;
 
         case "syncpen_list_folders":
-          result = await listFolders(client);
+          result = await listFolders(client, (args as { teamId?: string }).teamId);
           break;
 
         case "syncpen_list_documents":
@@ -717,7 +758,8 @@ async function main() {
           result = await createFolder(
             client,
             (args as { name: string }).name,
-            (args as { parentId?: string }).parentId
+            (args as { parentId?: string }).parentId,
+            (args as { teamId?: string }).teamId
           );
           break;
 
@@ -760,6 +802,16 @@ async function main() {
             (args as { documentId: string }).documentId,
             (args as { title?: string }).title,
             (args as { content?: string }).content,
+            (args as { ifUnmodifiedSince?: string }).ifUnmodifiedSince
+          );
+          break;
+
+        case "syncpen_patch":
+          result = await patchDocument(
+            client,
+            (args as { documentId: string }).documentId,
+            (args as { find?: string }).find,
+            (args as { replace?: string }).replace,
             (args as { ifUnmodifiedSince?: string }).ifUnmodifiedSince
           );
           break;
