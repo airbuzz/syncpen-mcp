@@ -24,18 +24,21 @@ export async function suggestEdit(
     return "Error: anchor must be { from, to } char offsets or { text } a unique snippet to replace.";
   }
 
-  const suggestionId = await client.suggestEdit(
+  const result = await client.suggestEdit(
     documentId,
     anchor as SuggestionAnchor,
     newText,
     note
   );
 
-  return [
-    `Created suggestion \`${suggestionId}\` — pending human approval.`,
+  const lines = [
+    `Created suggestion \`${result.suggestionId}\` — pending human approval.`,
     "",
     "It is shown in the editor as a proposed change with Accept / Reject; the document is not modified until a human accepts it.",
-  ].join("\n");
+  ];
+  if (result.url) lines.push("", `**URL:** ${result.url}`);
+
+  return lines.join("\n");
 }
 
 export async function listSuggestions(

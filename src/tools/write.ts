@@ -22,6 +22,7 @@ export async function createDocument(
     `**Folder:** ${document.folderId || "(none)"}`,
     `**Created:** ${document.createdAt}`,
   ];
+  if (document.url) lines.push(`**URL:** ${document.url}`);
 
   // Advisory: near-duplicates. Surface the note plus the IDs so the agent can
   // update an existing doc instead of leaving a near-duplicate behind.
@@ -67,6 +68,7 @@ export async function updateDocument(
     `**Title:** ${document.title}`,
     `**Last updated:** ${document.updatedAt}`,
   ];
+  if (document.url) lines.push(`**URL:** ${document.url}`);
 
   // Advisory: reverse dependencies. Warn when other docs link here so the agent
   // can check they still make sense after the change.
@@ -105,6 +107,7 @@ export async function patchDocument(
     `**Title:** ${document.title}`,
     `**Last updated:** ${document.updatedAt}`,
   ];
+  if (document.url) lines.push(`**URL:** ${document.url}`);
 
   // Advisory: reverse dependencies. Warn when other docs link here so the agent
   // can check they still make sense after the change.

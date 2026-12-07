@@ -20,6 +20,7 @@ export async function readDocument(
     `**Document ID:** ${document.id}`,
     `**Access:** ${document.isOwner ? "Owner" : "Shared with you"}`,
     `**Last updated:** ${document.updatedAt}`,
+    ...(document.url ? [`**URL:** ${document.url}`] : []),
     "",
     "---",
     "",

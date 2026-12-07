@@ -20,7 +20,7 @@ Retrieval discipline:
 - Narrow the search with \`folderId\`, \`mode\` ("title" | "content" | "all"), and \`limit\`. Reuse IDs you already have instead of re-searching.
 
 Conventions:
-- Internal links must be \`/editor/{id}\` (there is no /documents/{id} route).
+- Internal links must be \`/editor/{id}\` (there is no /documents/{id} route). When telling a USER directly in a chat reply, a relative path isn't clickable — use the absolute url field returned by \`syncpen_create\`/\`syncpen_update\`/\`syncpen_patch\`/\`syncpen_suggest_edit\`/\`syncpen_read\` instead of constructing one yourself.
 - No decorative icons; keep writing direct and consistent.
 - Your suggestions and comments are signed with your agent identity — edits are attributable, not silent.
 - \`syncpen_update\`'s \`content\` **replaces the entire document body** — it is not a patch. Always \`syncpen_read\` first, edit the full text, and send the complete result back. Never send just the section you changed. For a small edit to a large document, use \`syncpen_patch\` instead ({find, replace} on an exact, unique snippet) so you don't resend the whole body.
@@ -87,7 +87,10 @@ unsorted pile. Watch for this as you work, not just when asked to clean up:
 ## Writing back
 
 - **Internal links must be \`/editor/{id}\`** — the renderer only treats those as
-  internal (there is no /documents/[id] route).
+  internal (there is no /documents/[id] route). When telling a USER directly in
+  a chat reply, a relative path isn't clickable — use the absolute \`url\` field
+  returned by \`syncpen_create\`/\`syncpen_update\`/\`syncpen_patch\`/
+  \`syncpen_suggest_edit\`/\`syncpen_read\` instead of constructing one yourself.
 - **No decorative icons.** Icons only when functional (a status legend or table
   marker). Keep the tone direct, pragmatic, consistent.
 - Suggestions and comments are **signed** via your API key's identity — an agent

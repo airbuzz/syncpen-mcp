@@ -36,6 +36,7 @@ export interface Document {
   isOwner: boolean;
   createdAt: string;
   updatedAt: string;
+  url?: string;
 }
 
 export interface ApiError {
@@ -117,6 +118,7 @@ export interface CreateDocumentResponse {
     folderId: string | null;
     createdAt: string;
     updatedAt: string;
+    url?: string;
     /** Advisory: existing docs semantically close to the one just created. */
     similarDocuments?: SimilarDocument[];
     /** Advisory prose summarising the near-duplicates, when any. */
@@ -130,6 +132,7 @@ export interface UpdateDocumentResponse {
     title: string;
     isOwner: boolean;
     updatedAt: string;
+    url?: string;
     /** Advisory: how many other accessible docs link to this one. */
     inboundLinks?: number;
     /** Advisory prose about the inbound links, when any. */
@@ -664,15 +667,14 @@ export class SyncPenClient {
     anchor: SuggestionAnchor,
     newText: string,
     note?: string
-  ): Promise<string> {
+  ): Promise<{ suggestionId: string; url?: string }> {
     const body: Record<string, unknown> = { anchor, newText };
     if (note) body.note = note;
-    const response = await this.mutate<{ suggestionId: string }>(
+    return this.mutate<{ suggestionId: string; url?: string }>(
       "POST",
       `/documents/${documentId}/suggestions`,
       body
     );
-    return response.suggestionId;
   }
 
   async listSuggestions(

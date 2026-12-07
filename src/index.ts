@@ -88,7 +88,7 @@ const TOOLS: Tool[] = [
   {
     name: "syncpen_read",
     description:
-      "Read a SyncPen document's content as markdown. Use the document ID from search or list results.",
+      "Read a SyncPen document's content as markdown. Use the document ID from search or list results. The response includes a ready-to-share url — hand that directly to the user if you need to reference this document in conversation.",
     inputSchema: {
       type: "object",
       properties: {
@@ -213,7 +213,7 @@ const TOOLS: Tool[] = [
   {
     name: "syncpen_create",
     description:
-      "Create a new SyncPen document. If a semantically similar document already exists, the response flags it — consider updating that one instead of creating a near-duplicate.",
+      "Create a new SyncPen document. If a semantically similar document already exists, the response flags it — consider updating that one instead of creating a near-duplicate. The response includes a ready-to-share url — hand that directly to the user if you need to reference this document in conversation.",
     inputSchema: {
       type: "object",
       properties: {
@@ -240,7 +240,7 @@ const TOOLS: Tool[] = [
   {
     name: "syncpen_update",
     description:
-      "Update an existing SyncPen document's title and/or content. Documents whose owner set them to suggest-only or excluded will refuse a direct write — use syncpen_suggest_edit there instead. The response reports how many other documents link to this one, so you can check they still make sense after your change.",
+      "Update an existing SyncPen document's title and/or content. Documents whose owner set them to suggest-only or excluded will refuse a direct write — use syncpen_suggest_edit there instead. The response reports how many other documents link to this one, so you can check they still make sense after your change, and includes a ready-to-share url — hand that directly to the user if you need to reference this document in conversation.",
     inputSchema: {
       type: "object",
       properties: {
@@ -268,7 +268,7 @@ const TOOLS: Tool[] = [
   {
     name: "syncpen_patch",
     description:
-      "Replace one exact, unique snippet of a document's current text — the ranged alternative to syncpen_update when you only need to change a small part of a large document and don't want to resend the whole body. find must match the current text exactly (including whitespace) and occur exactly once; if it's missing or appears more than once, you get a specific error telling you which. Suggest-only/excluded documents refuse this — use syncpen_suggest_edit instead.",
+      "Replace one exact, unique snippet of a document's current text — the ranged alternative to syncpen_update when you only need to change a small part of a large document and don't want to resend the whole body. find must match the current text exactly (including whitespace) and occur exactly once; if it's missing or appears more than once, you get a specific error telling you which. Suggest-only/excluded documents refuse this — use syncpen_suggest_edit instead. The response includes a ready-to-share url — hand that directly to the user if you need to reference this document in conversation.",
     inputSchema: {
       type: "object",
       properties: {
@@ -331,7 +331,7 @@ const TOOLS: Tool[] = [
   {
     name: "syncpen_suggest_edit",
     description:
-      "Propose an edit to a document as a pending suggestion that a human accepts or rejects in the editor. The document is NOT changed until accepted. Use this instead of syncpen_update when you want human approval. Anchor the edit either by character offsets {from,to} or by a unique snippet {text} to replace.",
+      "Propose an edit to a document as a pending suggestion that a human accepts or rejects in the editor. The document is NOT changed until accepted. Use this instead of syncpen_update when you want human approval. Anchor the edit either by character offsets {from,to} or by a unique snippet {text} to replace. The response includes a ready-to-share url — hand that directly to the user if you need to reference this document in conversation.",
     inputSchema: {
       type: "object",
       properties: {
@@ -687,7 +687,7 @@ async function main() {
   const server = new Server(
     {
       name: "syncpen",
-      version: "1.11.0",
+      version: "1.13.0",
     },
     {
       capabilities: {
