@@ -300,7 +300,11 @@ export class SyncPenClient {
     this.baseUrl = config.apiUrl;
   }
 
-  private async fetch<T>(path: string, params?: Record<string, string>): Promise<T> {
+  private async fetch<T>(
+    path: string,
+    params?: Record<string, string>,
+    opts?: { timeoutMs?: number }
+  ): Promise<T> {
     // Ensure proper URL construction - baseUrl must end with / and path must not start with /
     const base = this.baseUrl.endsWith("/") ? this.baseUrl : `${this.baseUrl}/`;
     const cleanPath = path.startsWith("/") ? path.slice(1) : path;
@@ -319,6 +323,7 @@ export class SyncPenClient {
         Authorization: `Bearer ${this.apiKey}`,
         "Content-Type": "application/json",
       },
+      ...(opts?.timeoutMs ? { signal: AbortSignal.timeout(opts.timeoutMs) } : {}),
     });
 
     const data = await response.json();
@@ -328,6 +333,20 @@ export class SyncPenClient {
     }
 
     return data as T;
+  }
+
+  /**
+   * The authenticated key's own name + behavior description — used once at
+   * startup to enrich the MCP `instructions` this process hands the
+   * connecting client. Short timeout since this runs before the server is
+   * even up; the caller treats any failure as "no description available."
+   */
+  async getAgentInfo(): Promise<{ name: string; description: string | null }> {
+    return this.fetch<{ name: string; description: string | null }>(
+      "/agent-info",
+      undefined,
+      { timeoutMs: 5000 }
+    );
   }
 
   async listFolders(teamId?: string): Promise<Folder[]> {

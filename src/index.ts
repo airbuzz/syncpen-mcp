@@ -668,6 +668,21 @@ async function main() {
   const config = getConfig();
   const client = new SyncPenClient(config);
 
+  // This key is scoped to exactly one agent for this process's whole
+  // lifetime, so its behavior description (set in Settings → Agents) can be
+  // folded into the instructions once, here, before the server even starts.
+  // Best-effort: any failure (network, auth, timeout) just means no
+  // description — never blocks startup, never throws.
+  let instructions = SERVER_INSTRUCTIONS;
+  try {
+    const agentInfo = await client.getAgentInfo();
+    if (agentInfo.description) {
+      instructions = `${SERVER_INSTRUCTIONS}\n\n---\n\nAdditional instructions from this agent's configuration ("${agentInfo.name}"):\n${agentInfo.description}`;
+    }
+  } catch (err) {
+    console.error("Could not fetch agent description (continuing without it):", err);
+  }
+
   // Create MCP server
   const server = new Server(
     {
@@ -679,7 +694,7 @@ async function main() {
         tools: {},
         resources: {},
       },
-      instructions: SERVER_INSTRUCTIONS,
+      instructions,
     }
   );
 

@@ -25,6 +25,8 @@ Conventions:
 - Your suggestions and comments are signed with your agent identity — edits are attributable, not silent.
 - \`syncpen_update\`'s \`content\` **replaces the entire document body** — it is not a patch. Always \`syncpen_read\` first, edit the full text, and send the complete result back. Never send just the section you changed. For a small edit to a large document, use \`syncpen_patch\` instead ({find, replace} on an exact, unique snippet) so you don't resend the whole body.
 
+Workspace hygiene: folders and logs sprawl if left alone. Chronological entries (daily logs, etc.): once more than ~4 stay inline, archive the rest into one doc (verbatim) with an index of what moved. Topical folders: once one gets hard to scan, split it into labeled subfolders with a folder-root index. Either way, flag it and propose the split to the human — don't restructure unasked.
+
 Orientation: for architecture and where-things-live facts, read the "SyncPen — System Map & Conventions (read me first)" doc in the Syncpen folder before crawling folders. Full guide: read the \`${NAVIGATION_RESOURCE_URI}\` resource.`;
 
 export const NAVIGATION_SKILL = `# Working with the SyncPen knowledge base
@@ -63,6 +65,25 @@ waste a budget. This guide keeps discovery cheap.
 - **Session logs** live in the Session Logs folder, one file per day titled
   \`Session Log — <YYYY-MM-DD>\`. Read the latest at the start of a session.
 
+## Keeping the workspace from sprawling
+
+Folders and logs stay useful only if someone keeps them from growing into an
+unsorted pile. Watch for this as you work, not just when asked to clean up:
+
+- **Chronological entries (daily logs, etc.):** once more than ~4 stay inline,
+  move the oldest into an archive doc (verbatim — same links, same detail,
+  nothing summarized away) and keep a short index of what moved where. The
+  live file stays short enough to read in one pass.
+- **Topical collections** (a folder of related but distinct documents): once
+  one gets hard to scan, sort it into labeled subfolders with a folder-root
+  index doc mapping what's where — don't let any one folder become a junk
+  drawer.
+- **Notice, then propose — don't restructure unasked.** If you spot either
+  pattern mid-task, say so and suggest the split; a human should sign off on
+  a structural move before it happens, the same way any other change here
+  goes through a human-reviewed step. Only act immediately if directly asked
+  to tidy up.
+
 ## Writing back
 
 - **Internal links must be \`/editor/{id}\`** — the renderer only treats those as
@@ -98,4 +119,6 @@ waste a budget. This guide keeps discovery cheap.
   \`syncpen_read\` first, edit the full body, send the whole thing back.
 - Don't: resend an entire large document through \`syncpen_update\` just to fix
   one line. Do: \`syncpen_patch\` with \`{find, replace}\` on that line.
+- Don't: let a folder grow to dozens of flat documents without saying
+  anything. Do: notice it, and propose a subfolder-plus-index split.
 `;
